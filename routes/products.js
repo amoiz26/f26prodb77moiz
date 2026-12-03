@@ -4,6 +4,15 @@ const router = express.Router();
 const Product = require('../models/Product');
 const productController = require('../controllers/products');
 
+// LAB 13 - PART 4: Check authentication
+const secured = (req, res, next) => {
+  if (req.user) {
+    return next();
+  }
+
+  res.redirect('/login');
+};
+
 // GET all products as JSON
 router.get('/', async (req, res) => {
   try {
@@ -31,9 +40,8 @@ router.get('/view', async (req, res) => {
 router.get('/all', productController.product_view_all_Page);
 router.get('/products', productController.product_view_all_Page);
 
-
- // POST - Create a new product in MongoDB
-router.post('/', async (req, res) => {
+// LAB 13 BONUS: Protect product creation through API
+router.post('/', secured, async (req, res) => {
   try {
     const newProduct = new Product({
       name: req.body.name,
@@ -48,124 +56,121 @@ router.post('/', async (req, res) => {
   }
 });
 
-
- // Lab 12 - Display details of one product
+// Lab 12 - Display details of one product
 router.get('/detail/:id', async (req, res) => {
-    try {
-        const product = await Product.findById(req.params.id);
+  try {
+    const product = await Product.findById(req.params.id);
 
-        if (!product) {
-            return res.status(404).send('Product not found');
-        }
-
-        res.render('product_detail', {
-            title: 'Product Details',
-            product: product
-        });
-    } catch (error) {
-        res.status(500).send(error.message);
+    if (!product) {
+      return res.status(404).send('Product not found');
     }
-});
 
-
- // Lab 12 - Show Create Product form
-router.get('/create', function(req, res) {
-    res.render('product_create', {
-        title: 'Create Product'
+    res.render('product_detail', {
+      title: 'Product Details',
+      product: product
     });
+  } catch (error) {
+    res.status(500).send(error.message);
+  }
 });
 
-// Lab 12 - Save product from Create form
-router.post('/create', async function(req, res) {
-    try {
-        const newProduct = new Product({
-            name: req.body.name,
-            price: req.body.price,
-            category: req.body.category
-        });
+// LAB 13 BONUS: Protected Create Product page
+router.get('/create', secured, function(req, res) {
+  res.render('product_create', {
+    title: 'Create Product'
+  });
+});
 
-        await newProduct.save();
-        res.redirect('/products/detail/' + newProduct._id);
-    } catch (error) {
-        res.status(500).send(error.message);
+// LAB 13 BONUS: Protected Create Product submission
+router.post('/create', secured, async function(req, res) {
+  try {
+    const newProduct = new Product({
+      name: req.body.name,
+      price: req.body.price,
+      category: req.body.category
+    });
+
+    await newProduct.save();
+    res.redirect('/products/detail/' + newProduct._id);
+  } catch (error) {
+    res.status(500).send(error.message);
+  }
+});
+
+// LAB 13 PART 4: Protected Update Product page
+router.get('/update/:id', secured, async function(req, res) {
+  try {
+    const product = await Product.findById(req.params.id);
+
+    if (!product) {
+      return res.status(404).send('Product not found');
     }
+
+    res.render('product_update', {
+      title: 'Update Product',
+      product: product
+    });
+  } catch (error) {
+    res.status(500).send(error.message);
+  }
 });
 
+// LAB 13 PART 4: Protected Update Product submission
+router.post('/update/:id', secured, async function(req, res) {
+  try {
+    const updatedProduct = await Product.findByIdAndUpdate(
+      req.params.id,
+      {
+        name: req.body.name,
+        price: req.body.price,
+        category: req.body.category
+      },
+      { new: true, runValidators: true }
+    );
 
- // Lab 12 - Show Update Product form
-router.get('/update/:id', async function(req, res) {
-    try {
-        const product = await Product.findById(req.params.id);
-
-        if (!product) {
-            return res.status(404).send('Product not found');
-        }
-
-        res.render('product_update', {
-            title: 'Update Product',
-            product: product
-        });
-    } catch (error) {
-        res.status(500).send(error.message);
+    if (!updatedProduct) {
+      return res.status(404).send('Product not found');
     }
+
+    res.redirect('/products/detail/' + updatedProduct._id);
+  } catch (error) {
+    res.status(500).send(error.message);
+  }
 });
 
-// Lab 12 - Save updated product
-router.post('/update/:id', async function(req, res) {
-    try {
-        const updatedProduct = await Product.findByIdAndUpdate(
-            req.params.id,
-            {
-                name: req.body.name,
-                price: req.body.price,
-                category: req.body.category
-            },
-            { new: true, runValidators: true }
-        );
+// LAB 13 BONUS: Protected Delete Product page
+router.get('/delete/:id', secured, async function(req, res) {
+  try {
+    const product = await Product.findById(req.params.id);
 
-        if (!updatedProduct) {
-            return res.status(404).send('Product not found');
-        }
-
-        res.redirect('/products/detail/' + updatedProduct._id);
-    } catch (error) {
-        res.status(500).send(error.message);
+    if (!product) {
+      return res.status(404).send('Product not found');
     }
+
+    res.render('product_delete', {
+      title: 'Delete Product',
+      product: product
+    });
+  } catch (error) {
+    res.status(500).send(error.message);
+  }
 });
 
+// LAB 13 BONUS: Protected Delete Product submission
+router.post('/delete/:id', secured, async function(req, res) {
+  try {
+    const deletedProduct = await Product.findByIdAndDelete(
+      req.params.id
+    );
 
- // Lab 12 - Show Delete Product form
-router.get('/delete/:id', async function(req, res) {
-    try {
-        const product = await Product.findById(req.params.id);
-
-        if (!product) {
-            return res.status(404).send('Product not found');
-        }
-
-        res.render('product_delete', {
-            title: 'Delete Product',
-            product: product
-        });
-    } catch (error) {
-        res.status(500).send(error.message);
+    if (!deletedProduct) {
+      return res.status(404).send('Product not found');
     }
+
+    res.redirect('/products/view');
+  } catch (error) {
+    res.status(500).send(error.message);
+  }
 });
-
-// Lab 12 - Delete product from form
-router.post('/delete/:id', async function(req, res) {
-    try {
-        const deletedProduct = await Product.findByIdAndDelete(req.params.id);
-
-        if (!deletedProduct) {
-            return res.status(404).send('Product not found');
-        }
-
-        res.redirect('/products/view');
-    } catch (error) {
-        res.status(500).send(error.message);
-    }
-});
-
 
 module.exports = router;

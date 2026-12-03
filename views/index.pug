@@ -2,22 +2,20 @@
 extends layout
 
 block content
-  h1= title
-  p Welcome to Express - Web Apps Assignment 11
-  button(type="button", class="btn btn-primary", onclick="reduce()") Sample Button
-  div#use Take some away
+  h1 Web Apps Assignment 13
+  h2 Product Management System
 
-  script.
-    let current = 11;
-    let quantity = 2;
+  if !user
+    p Welcome! Please login or register to continue.
 
-    function reduce() {
-      current = current - quantity;
+    a.btn.btn-primary(href='/login') Login
+    |  
+    a.btn.btn-success(href='/register') Register
 
-      if (current < 0) {
-        current = 0;
-      }
+  if user
+    h3 Welcome, #{user.username}!
+    p You are currently logged in.
 
-      document.getElementById("use").innerHTML =
-        `Reduced by ${quantity} to ${current}`;
-    }
+    a.btn.btn-primary(href='/products/view') View Products
+    |  
+    a.btn.btn-danger(href='/logout') Logout

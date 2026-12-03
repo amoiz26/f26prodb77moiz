@@ -5,6 +5,10 @@ block content
   h1 Products from MongoDB
   p Web Apps Assignment 13
 
+  //- LAB 13 PART 6: Create Product button
+  p
+    a.btn.btn-success(href='/products/create') Create New Product
+
   if products.length
     table(border="1" cellpadding="10")
       thead
@@ -12,7 +16,7 @@ block content
           th Product Name
           th Price
           th Category
-          th Action
+          th Actions
       tbody
         each product in products
           tr
@@ -20,6 +24,13 @@ block content
             td= '$' + product.price
             td= product.category
             td
+              //- Update button
               a.btn.btn-primary(href='/products/update/' + product._id) Update
+              |  
+              //- Detail button
+              a.btn.btn-info(href='/products/detail/' + product._id) Detail
+              |  
+              //- Delete button
+              a.btn.btn-danger(href='/products/delete/' + product._id) Delete
   else
     p No products found.
